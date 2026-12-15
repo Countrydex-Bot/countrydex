@@ -19,6 +19,7 @@ create or replace view average_completion as (
         from countrydex._in_countrydex i
         cross join countries c
         group by i.owner, c.amount
+        having count(*) >= 1
     ) select avg(ratio) from ratios
 );
 

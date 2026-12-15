@@ -33,7 +33,7 @@ module.exports = {
                 },
                 {
                     name: 'Average Completion',
-                    value: `${Math.round(stats.rows[0].average_completion)}%`,
+                    value: `${Math.round(Number(stats.rows[0].average_completion) * 100)}%`,
                     inline: true
                 },
                 {

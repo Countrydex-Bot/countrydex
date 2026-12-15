@@ -13,6 +13,9 @@ const RARITY_LABELS = {
     legendary: { en: 'Legendary', fr: 'Légendaire' },
 };
 
+const OVERVIEW_VALUE = '__overview__';
+const ITEMS_PER_PAGE = 24; // 1 slot reserved for the overview option
+
 async function getRarity(code) {
     try {
         const url = new URL(`/rarity/${encodeURIComponent(code)}`, keys.WEB_SERVER_URL).toString();
@@ -30,14 +33,25 @@ function formatRarity(rarity, lang) {
     return rarity.charAt(0).toUpperCase() + rarity.slice(1).toLowerCase();
 }
 
+function overviewOption(lang) {
+    return new StringSelectMenuOptionBuilder()
+        .setLabel(lang === 'fr' ? '📊 Vue d\'ensemble' : '📊 Overview')
+        .setDescription(lang === 'fr' ? 'Revenir aux stats globales du dex' : 'Show global dex stats again')
+        .setValue(OVERVIEW_VALUE);
+}
+
 async function buildDexOptions(flags, lang) {
     const rarities = await Promise.all(flags.map(f => getRarity(f.code)));
     const rarityLabel = lang === 'fr' ? 'Rareté' : 'Rarity';
-    return flags.map((f, i) => new StringSelectMenuOptionBuilder()
-        .setLabel(`[${f.code}] ${lang === 'fr' ? f.name_fr : f.name_en}`)
-        .setDescription(`${rarityLabel} : ${formatRarity(rarities[i], lang)}`)
-        .setValue(`${f.code}`)
-    );
+    const options = [overviewOption(lang)];
+    for (let i = 0; i < flags.length; i++) {
+        const f = flags[i];
+        options.push(new StringSelectMenuOptionBuilder()
+            .setLabel(`[${f.code}] ${lang === 'fr' ? f.name_fr : f.name_en}`)
+            .setDescription(`${rarityLabel} : ${formatRarity(rarities[i], lang)}`)
+            .setValue(`${f.code}`));
+    }
+    return options;
 }
 
 module.exports = {
@@ -75,8 +89,8 @@ module.exports = {
             let data = interaction.customId.split('_');
             let page = parseInt(data[3]) - 1;
 
-            const pages = Math.ceil(uniq.rowCount / 25);
-            uniq = uniq.rows.slice(page * 25, page * 25 + 25);
+            const pages = Math.ceil(uniq.rowCount / ITEMS_PER_PAGE);
+            uniq = uniq.rows.slice(page * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE + ITEMS_PER_PAGE);
 
             const navigationRow = new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
@@ -95,7 +109,7 @@ module.exports = {
                         
             const selectionMenu = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
                 .setCustomId(`dex_${interaction.user.id}_${page}`)
-                .setPlaceholder('List of collected flags')
+                .setPlaceholder(lang === 'fr' ? 'Stats globales ou choisir un drapeau' : 'Global stats or pick a flag')
                 .addOptions(rows)
             )
 
@@ -110,8 +124,8 @@ module.exports = {
             let data = interaction.customId.split('_');
             let page = parseInt(data[3]) + 1;
 
-            const pages = Math.ceil(uniq.rowCount / 25);
-            uniq = uniq.rows.slice(page * 25, page * 25 + 25);
+            const pages = Math.ceil(uniq.rowCount / ITEMS_PER_PAGE);
+            uniq = uniq.rows.slice(page * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE + ITEMS_PER_PAGE);
 
             const navigationRow = new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
@@ -130,7 +144,7 @@ module.exports = {
                         
             const selectionMenu = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
                 .setCustomId(`dex_${interaction.user.id}_${page}`)
-                .setPlaceholder('List of collected flags')
+                .setPlaceholder(lang === 'fr' ? 'Stats globales ou choisir un drapeau' : 'Global stats or pick a flag')
                 .addOptions(rows)
             )
 
