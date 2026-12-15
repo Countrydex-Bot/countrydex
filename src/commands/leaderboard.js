@@ -39,6 +39,10 @@ module.exports = {
                     .setLabel('Speed')
                     .setStyle(ButtonStyle.Primary),
                 new ButtonBuilder()
+                    .setCustomId('lb_legendary')
+                    .setLabel('Legendary')
+                    .setStyle(ButtonStyle.Primary),
+                new ButtonBuilder()
                     .setCustomId(`lb_scope_${next}`)
                     .setLabel(`Switch to ${next}`)
                     .setStyle(ButtonStyle.Secondary)

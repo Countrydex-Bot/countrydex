@@ -1,10 +1,10 @@
 const {
     EmbedBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder, MessageFlags
 } = require('discord.js');
-const vibrant = require('node-vibrant');
 
 const { adlog, neutralize, getSpawn, solve, addToCountrydex } = require('../../functions/import');
 const { emojis, images, colors } = require('../../../data/utils.json');
+const { keys } = require('../../../data/config.json');
 
 module.exports = {
     async execute(interaction, client) {
@@ -30,22 +30,6 @@ module.exports = {
 
         await interaction.deferUpdate();
 
-        const flagUrl = `https://flagpedia.net/data/flags/w1160/${spawn.code}`;
-
-        let color = colors.DEFAULT;
-        try {
-            const pal = await new vibrant(`${flagUrl}.jpg`).getPalette();
-            color = pal.Vibrant?.hex || colors.DEFAULT;
-        } catch (err) {
-            adlog('error', 'node-vibrant', err.stack);
-        }
-
-        const embed = new EmbedBuilder()
-            .setTitle(`Found by ${interaction.member.user.username}`)
-            .setDescription(`The flag was **${spawn.name_en}**`)
-            .setImage(`${flagUrl}.webp`)
-            .setColor(color);
-
         const row = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
                 .setCustomId('disabled_guess_button')
@@ -53,10 +37,26 @@ module.exports = {
                 .setStyle(ButtonStyle.Secondary)
                 .setDisabled(true)
                 .setEmoji(`${emojis.MAG}`)
-        )
+        );
 
         try {
             const msg = await interaction.channel.messages.fetch(spawn.message);
+            const oldEmbed = msg.embeds?.[0];
+            const rarityLabel = oldEmbed?.title || '';
+            const raritySuffix = rarityLabel ? ` (${rarityLabel})` : '';
+            const oldAttachment = msg.attachments.first();
+            const oldImageUrl = oldEmbed?.image?.url;
+            const imageUrl = (oldImageUrl && !oldImageUrl.startsWith('attachment://'))
+                ? oldImageUrl
+                : (oldAttachment?.url || new URL(`/flags/${spawn.code}.webp`, keys.WEB_SERVER_URL).toString());
+            const color = oldEmbed?.color ?? colors.DEFAULT;
+
+            const embed = new EmbedBuilder()
+                .setTitle(`Found by ${interaction.member.user.username}`)
+                .setDescription(`The flag was **${spawn.name_en}**${raritySuffix}`)
+                .setImage(imageUrl)
+                .setColor(color);
+
             await msg.edit({ embeds: [embed], components: [row], attachments: [] });
         } catch (err) {
             adlog('error', 'guess_modal', err.stack);

@@ -17,6 +17,10 @@
     "colors": {
         "DEFAULT": "#2c2f33",
         "ERROR": "#aa0000",
-        "SUCCESS": "#00aa00"
+        "SUCCESS": "#00aa00",
+        "LEGENDARY": "#FFD700",
+        "EPIC": "#FF00FF",
+        "RARE": "#3498DB",
+        "COMMON": "#2c2f33"
     }
 }

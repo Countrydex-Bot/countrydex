@@ -2,10 +2,36 @@ const {
     SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, ButtonBuilder, ButtonStyle
 } = require('discord.js');
 const fs = require('node:fs');
+const axios = require('axios');
 
 const { pdo, getCountries, getUserLanguage } = require('../functions/import');
 
 const { images } = require('../../data/utils.json');
+const { keys } = require('../../data/config.json');
+
+const RARITY_LABELS = {
+    common: { en: 'Common', fr: 'Commun' },
+    rare: { en: 'Rare', fr: 'Rare' },
+    epic: { en: 'Epic', fr: 'Épique' },
+    legendary: { en: 'Legendary', fr: 'Légendaire' },
+};
+
+async function getRarity(code) {
+    try {
+        const url = new URL(`/rarity/${encodeURIComponent(code)}`, keys.WEB_SERVER_URL).toString();
+        const { data } = await axios.get(url, { timeout: 5000 });
+        return data?.rarity ? String(data.rarity).toLowerCase() : null;
+    } catch {
+        return null;
+    }
+}
+
+function formatRarity(rarity, lang) {
+    if (!rarity) return lang === 'fr' ? 'Inconnue' : 'Unknown';
+    const labels = RARITY_LABELS[rarity];
+    if (labels) return labels[lang] || labels.en;
+    return rarity.charAt(0).toUpperCase() + rarity.slice(1).toLowerCase();
+}
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -31,7 +57,8 @@ module.exports = {
 
         let uniq = await pdo.query(fs.readFileSync('data/queries/dex_countries_uniq_sorted.sql', 'utf-8'), [interaction.user.id]);
 
-        const lang = getUserLanguage(interaction.user.id);
+        const langRow = await getUserLanguage(interaction.user.id);
+        const lang = langRow?.language === 'fr' ? 'fr' : 'en';
 
         uniq.rows.sort((a, b) => {
             const nameA = lang === 'fr' ? a.name_fr : a.name_en;
@@ -52,10 +79,17 @@ module.exports = {
                 value: `**${dex.rowCount}**/${countries.rowCount} (${Math.round((dex.rowCount / countries.rowCount) * 100)}%)`
             });
 
+        const pageItems = uniq.rows.slice(0, itemsPerPage);
+        const rarities = await Promise.all(pageItems.map(f => getRarity(f.code)));
+
         let rows = [];
-        for (const f of uniq.rows.slice(0, itemsPerPage)) {
+        for (let i = 0; i < pageItems.length; i++) {
+            const f = pageItems[i];
+            const rarity = formatRarity(rarities[i], lang);
+            const rarityLabel = lang === 'fr' ? 'Rareté' : 'Rarity';
             rows.push(new StringSelectMenuOptionBuilder()
                 .setLabel(`[${f.code}] ${lang === 'fr' ? f.name_fr : f.name_en}`)
+                .setDescription(`${rarityLabel} : ${rarity}`)
                 .setValue(`${f.code}`)
             )
         }
