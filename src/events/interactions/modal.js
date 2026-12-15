@@ -30,34 +30,21 @@ module.exports = {
 
         await interaction.deferUpdate();
 
-        const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder()
-                .setCustomId('disabled_guess_button')
-                .setLabel('Guess')
-                .setStyle(ButtonStyle.Secondary)
-                .setDisabled(true)
-                .setEmoji(`${emojis.MAG}`)
-        );
-
         try {
             const msg = await interaction.channel.messages.fetch(spawn.message);
             const oldEmbed = msg.embeds?.[0];
             const rarityLabel = oldEmbed?.title || '';
             const raritySuffix = rarityLabel ? ` (${rarityLabel})` : '';
-            const oldAttachment = msg.attachments.first();
-            const oldImageUrl = oldEmbed?.image?.url;
-            const imageUrl = (oldImageUrl && !oldImageUrl.startsWith('attachment://'))
-                ? oldImageUrl
-                : (oldAttachment?.url || new URL(`/flags/${spawn.code}.webp`, keys.WEB_SERVER_URL).toString());
+            const imageUrl = new URL(`/flags/${spawn.code}.webp`, keys.WEB_SERVER_URL).toString();
             const color = oldEmbed?.color ?? colors.DEFAULT;
 
             const embed = new EmbedBuilder()
                 .setTitle(`Found by ${interaction.member.user.username}`)
                 .setDescription(`The flag was **${spawn.name_en}**${raritySuffix}`)
-                .setImage(imageUrl)
+                .setThumbnail(imageUrl)
                 .setColor(color);
 
-            await msg.edit({ embeds: [embed], components: [row], attachments: [] });
+            await msg.edit({ embeds: [embed], components: [], attachments: [] });
         } catch (err) {
             adlog('error', 'guess_modal', err.stack);
         }
