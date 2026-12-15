@@ -120,8 +120,8 @@ module.exports = {
     
         setTimeout(() => {
             spawnCountry();
-            setInterval(spawnCountry, s(30));
-        }, 0);
+            setInterval(spawnCountry, h(1));
+        }, spawnTime());
     
         setTimeout(() => {
             backup();
