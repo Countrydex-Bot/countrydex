@@ -7,7 +7,7 @@ const {
 } = require('../functions/import');
 
 const { emojis, colors } = require('../../data/utils.json');
-const { keys } = require('../../data/config.json');
+const { keys, ids } = require('../../data/config.json');
 
 module.exports = {
     name: 'clientReady',
@@ -32,7 +32,7 @@ module.exports = {
             });
         }, m(1));
 
-        const chnl = client.channels.cache.find(gld => gld.id === '1582336674724315136');
+        const chnl = client.channels.cache.find(gld => gld.id === ids.GUILD_CHANNEL);
         chnl.bulkDelete(99).then(() => {
             client.guilds.cache.forEach(guild => {
                 chnl.send({ embeds: [new EmbedBuilder()
