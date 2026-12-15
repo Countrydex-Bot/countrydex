@@ -1,13 +1,13 @@
 const { EmbedBuilder, ButtonBuilder, ActionRowBuilder, ButtonStyle, ActivityType, PermissionFlagsBits, AttachmentBuilder } = require('discord.js');
-const vibrant = require('node-vibrant');
+const axios = require('axios');
 
 const {
-    adlog, m, h, spawnTime, backupTime, getCountries, getSpawn, newSpawn, backup, pdo,
+    adlog, m, h, s, spawnTime, backupTime, getSpawn, newSpawn, backup, pdo,
     getSpawns
 } = require('../functions/import');
 
 const { emojis, colors } = require('../../data/utils.json');
-const { SPAWN } = require('../../data/config.json');
+const { keys } = require('../../data/config.json');
 
 module.exports = {
     name: 'clientReady',
@@ -25,14 +25,31 @@ module.exports = {
             }
         })
         
-        const countries = await getCountries();
-        
         setInterval(() => {
             const remainingTime = Math.round(spawnTime() / m(1));
             client.user.setPresence({
                 activities: [{ name: `${remainingTime + 1} min`, type: ActivityType.Custom, state: `Spawning in ${remainingTime} min` }]
             });
         }, m(1));
+
+        const chnl = client.channels.cache.find(gld => gld.id === '1582336674724315136');
+        chnl.bulkDelete(99).then(() => {
+            client.guilds.cache.forEach(guild => {
+                chnl.send({ embeds: [new EmbedBuilder()
+                    .setAuthor({
+                        name: guild.name,
+                        iconURL: guild.iconURL()
+                    })
+                    .addFields([
+                        {
+                            name: 'Members',
+                            value: `${guild.members.cache.filter(mmbr => !mmbr.user.bot).size}`
+                        }
+                    ])
+                    .setImage(guild.bannerURL())
+                ] })
+            })
+        }).catch(error => adlog('error', 'discord', error))
         
         async function spawnCountry() {
             const spawnChannels = await getSpawns();
@@ -40,6 +57,7 @@ module.exports = {
             spawnChannels.rows.forEach(async row => {
                 const spawnId = row.channel;
                 const spawnChnl = client.channels.cache.get(spawnId);
+                if (!spawnChnl) return;
                 const spawn = await getSpawn(spawnId);
                 
                 if (spawn != null && !spawn.solved) {
@@ -52,55 +70,58 @@ module.exports = {
                     } catch {}
                 }
                 
-                const country = countries.rows[Math.floor(Math.random() * countries.rowCount)];
-                const flagUrl = `https://flagpedia.net/data/flags/w1160/${country.code}.webp`;
+                try {
+                    const { data } = await axios.get(keys.WEB_SERVER_URL);
+                    const { flag, rarity } = data;
+                    const code = flag.replace(/\.[^.]+$/, '');
+                    const flagUrl = new URL(`/flags/${code}`, keys.WEB_SERVER_URL).toString();
 
-                const randomName = Math.random().toString(36).substring(2, 8) + '.webp';
+                    const rarityLabel = String(rarity || 'common');
+                    const rarityTitle = rarityLabel.charAt(0).toUpperCase() + rarityLabel.slice(1).toLowerCase();
+                    const rarityKey = rarityLabel.toUpperCase();
+                    const color = colors[rarityKey] || colors.DEFAULT;
 
-                const paletteUrl = `https://flagcdn.com/w320/${country.code}.png`;
-                new vibrant(paletteUrl).getPalette()
-                    .then(pal => pal.Vibrant?.hex || colors.DEFAULT)
-                    .catch(err => {
-                        adlog('error', 'node-vibrant', err.stack);
-                        return colors.DEFAULT;
-                    })
-                    .then(async color => {
-                        const res = await fetch(flagUrl);
-                        const buffer = Buffer.from(await res.arrayBuffer());
+                    const res = await fetch(flagUrl);
+                    if (!res.ok) throw new Error(`Flag fetch failed: ${res.status} ${flagUrl}`);
+                    const buffer = Buffer.from(await res.arrayBuffer());
 
-                        const attachment = new AttachmentBuilder(buffer, { name: randomName });
+                    const ext = flag.split('.').pop() || 'webp';
+                    const randomName = Math.random().toString(36).substring(2, 8) + '.' + ext;
 
-                        const embed = new EmbedBuilder()
-                            .setImage(`attachment://${randomName}`)
-                            .setColor(color);
+                    const attachment = new AttachmentBuilder(buffer, { name: randomName });
 
-                        const button = new ButtonBuilder()
-                            .setCustomId('guess_button')
-                            .setLabel('Guess')
-                            .setStyle(ButtonStyle.Secondary)
-                            .setEmoji(`${emojis.MAG}`);
-                        
-                        const row = new ActionRowBuilder().addComponents(button);
-                        
-                        const clientAsMember = await spawnChnl.guild.members.fetchMe();
-                        if (clientAsMember.permissions.has(PermissionFlagsBits.SendMessages)) {
-                            return spawnChnl.send({ 
-                                embeds: [embed], 
-                                components: [row],
-                                files: [attachment]
-                            }).then(msg => {
-                                newSpawn(spawnChnl.id, msg.id, country.code);
-                            })
-                        }
-                    })
-                ;
+                    const embed = new EmbedBuilder()
+                        .setTitle(rarityTitle)
+                        .setImage(`attachment://${randomName}`)
+                        .setColor(color);
+
+                    const button = new ButtonBuilder()
+                        .setCustomId('guess_button')
+                        .setLabel('Guess')
+                        .setStyle(ButtonStyle.Secondary)
+                        .setEmoji(`${emojis.MAG}`);
+                    
+                    const row = new ActionRowBuilder().addComponents(button);
+                    
+                    const clientAsMember = await spawnChnl.guild.members.fetchMe();
+                    if (clientAsMember.permissions.has(PermissionFlagsBits.SendMessages)) {
+                        const msg = await spawnChnl.send({ 
+                            embeds: [embed], 
+                            components: [row],
+                            files: [attachment]
+                        });
+                        await newSpawn(spawnChnl.id, msg.id, code);
+                    }
+                } catch (err) {
+                    adlog('error', 'spawn', err.stack || err.message);
+                }
             })
         }
     
         setTimeout(() => {
             spawnCountry();
-            setInterval(spawnCountry, h(1));
-        }, spawnTime());
+            setInterval(spawnCountry, s(30));
+        }, 0);
     
         setTimeout(() => {
             backup();

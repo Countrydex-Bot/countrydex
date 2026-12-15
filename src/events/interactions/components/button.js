@@ -2,12 +2,56 @@ const fs = require('node:fs');
 const { 
     EmbedBuilder, ModalBuilder, ActionRowBuilder, ButtonBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, ButtonStyle, TextInputBuilder, TextInputStyle
 } = require('discord.js');
-const { pdo, getCountries, LB_TYPES, buildLeaderboardEmbed } = require('../../../functions/import');
+const axios = require('axios');
+const { pdo, getCountries, getUserLanguage, LB_TYPES, buildLeaderboardEmbed } = require('../../../functions/import');
+const { keys } = require('../../../../data/config.json');
+
+const RARITY_LABELS = {
+    common: { en: 'Common', fr: 'Commun' },
+    rare: { en: 'Rare', fr: 'Rare' },
+    epic: { en: 'Epic', fr: 'Épique' },
+    legendary: { en: 'Legendary', fr: 'Légendaire' },
+};
+
+async function getRarity(code) {
+    try {
+        const url = new URL(`/rarity/${encodeURIComponent(code)}`, keys.WEB_SERVER_URL).toString();
+        const { data } = await axios.get(url, { timeout: 5000 });
+        return data?.rarity ? String(data.rarity).toLowerCase() : null;
+    } catch {
+        return null;
+    }
+}
+
+function formatRarity(rarity, lang) {
+    if (!rarity) return lang === 'fr' ? 'Inconnue' : 'Unknown';
+    const labels = RARITY_LABELS[rarity];
+    if (labels) return labels[lang] || labels.en;
+    return rarity.charAt(0).toUpperCase() + rarity.slice(1).toLowerCase();
+}
+
+async function buildDexOptions(flags, lang) {
+    const rarities = await Promise.all(flags.map(f => getRarity(f.code)));
+    const rarityLabel = lang === 'fr' ? 'Rareté' : 'Rarity';
+    return flags.map((f, i) => new StringSelectMenuOptionBuilder()
+        .setLabel(`[${f.code}] ${lang === 'fr' ? f.name_fr : f.name_en}`)
+        .setDescription(`${rarityLabel} : ${formatRarity(rarities[i], lang)}`)
+        .setValue(`${f.code}`)
+    );
+}
 
 module.exports = {
     async execute(interaction, client) {
         const countries = await getCountries();
         let uniq = await pdo.query(fs.readFileSync('data/queries/dex_countries_uniq_sorted.sql', 'utf-8'), [interaction.user.id]);
+        const langRow = await getUserLanguage(interaction.user.id);
+        const lang = langRow?.language === 'fr' ? 'fr' : 'en';
+
+        uniq.rows.sort((a, b) => {
+            const nameA = lang === 'fr' ? a.name_fr : a.name_en;
+            const nameB = lang === 'fr' ? b.name_fr : b.name_en;
+            return nameA.localeCompare(nameB);
+        });
 
         // GUESS
         if (interaction.customId == 'guess_button') {
@@ -47,13 +91,7 @@ module.exports = {
                     .setDisabled(false)
             )
 
-            let rows = []
-            for (const f of uniq) {
-                rows.push(new StringSelectMenuOptionBuilder()
-                    .setLabel(`[${f.code}] ${f.name}`)
-                    .setValue(`${f.code}`)
-                )
-            }
+            const rows = await buildDexOptions(uniq, lang);
                         
             const selectionMenu = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
                 .setCustomId(`dex_${interaction.user.id}_${page}`)
@@ -88,13 +126,7 @@ module.exports = {
                     .setDisabled(page >= pages - 1)
             )
 
-            let rows = []
-            for (const f of uniq) {
-                rows.push(new StringSelectMenuOptionBuilder()
-                    .setLabel(`[${f.code}] ${f.name}`)
-                    .setValue(`${f.code}`)
-                )
-            }
+            const rows = await buildDexOptions(uniq, lang);
                         
             const selectionMenu = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
                 .setCustomId(`dex_${interaction.user.id}_${page}`)
