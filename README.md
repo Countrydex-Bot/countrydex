@@ -9,11 +9,18 @@ Countrydex spawns flags from around the world in your Discord server. Race to id
 ## ✨ Features
 
 - 🏳️ **Auto-spawning flags** - New flags appear every hour at :30
+- 💎 **Rarity system** - Every flag has a rarity based on its Wikipedia traffic
 - 🎮 **Interactive guessing** - Pop-up interface for country identification
 - 🏆 **Global leaderboard** - Compete on completion rate, collection size, and speed
 - 📊 **Personal stats** - Track your progress with `/dex`
 - 💾 **Reliable data** - Database backed up daily
 - 🌍 **Multi-language** - Guess the flags in english or french
+
+## 💎 Rarity
+
+Each flag has a rarity determined by the traffic of its country's Wikipedia page: **the more a page is visited, the rarer the flag**.
+
+Flag images and rarities are served by a dedicated web server written in **Rust**.
 
 ## 🛠️ Commands
 
@@ -34,6 +41,8 @@ Countrydex spawns flags from around the world in your Discord server. Race to id
 - **Runtime**: Node.js
 
 - **Database**: PostgreSQL
+
+- - **Image & rarity server**: Rust web server ([flagbrary](https://github.com/marechalg/flagbrary)) serving flag images and rarity data
 
 - **Dependencies**: 
   - node-vibrant (color extraction)
