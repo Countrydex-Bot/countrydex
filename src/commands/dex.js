@@ -121,30 +121,30 @@ module.exports = {
             })
             .addFields(
                 {
-                    name: lang === 'fr' ? 'Collection (uniques)' : 'Collection (unique)',
+                    name: lang === 'fr' ? 'Completion' : 'Completion',
                     value: `**${uniqueCaught}**/${totalCountries} (${percent}%)`,
                     inline: true
                 },
                 {
-                    name: lang === 'fr' ? 'Total attrapés' : 'Total caught',
+                    name: lang === 'fr' ? 'Collectés' : 'Collected',
                     value: `**${totalCaught}**`,
                     inline: true
                 },
                 { name: '\u200b', value: '\u200b', inline: true },
                 {
-                    name: lang === 'fr' ? 'Par rareté (uniques)' : 'By rarity (unique)',
+                    name: lang === 'fr' ? 'Par rareté' : 'By rarity',
                     value: rarityValue,
                     inline: true
-                },
+                },{ name: '\u200b', value: '\u200b', inline: true },{ name: '\u200b', value: '\u200b', inline: true },
                 {
-                    name: lang === 'fr' ? 'Premier drapeau' : 'First caught flag',
+                    name: lang === 'fr' ? 'Premier' : 'First',
                     value: firstCaught
                         ? `**${formatFlagName(firstCaught, lang)}**\n<t:${Math.floor(parseInt(firstCaught.timestamp) / 1000)}:R>`
                         : `**${lang === 'fr' ? 'Aucun' : 'None'}**`,
                     inline: true
                 },
                 {
-                    name: lang === 'fr' ? 'Dernier drapeau' : 'Last caught flag',
+                    name: lang === 'fr' ? 'Dernier' : 'Last',
                     value: lastCaught
                         ? `**${formatFlagName(lastCaught, lang)}**\n<t:${Math.floor(parseInt(lastCaught.timestamp) / 1000)}:R>`
                         : `**${lang === 'fr' ? 'Aucun' : 'None'}**`,
