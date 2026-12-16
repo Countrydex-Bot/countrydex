@@ -43,7 +43,7 @@ module.exports = {
                     .addFields([
                         {
                             name: 'Members',
-                            value: `${guild.members.cache.filter(mmbr => !mmbr.user.bot).size}`
+                            value: `${guild.memberCount}`
                         }
                     ])
                     .setImage(guild.bannerURL())
