@@ -83,12 +83,36 @@ module.exports = {
                     iconURL: images.DEX,
                 })
                 .addFields(
-                    { name: l === 'fr' ? 'Collection (uniques)' : 'Collection (unique)', value: `**${uniqueCaught}**/${totalCountries} (${percent}%)`, inline: true },
-                    { name: l === 'fr' ? 'Total attrapés' : 'Total caught', value: `**${totalCaught}**`, inline: true },
+                    {
+                        name: lang === 'fr' ? 'Completion' : 'Completion',
+                        value: `**${uniqueCaught}**/${totalCountries} (${percent}%)`,
+                        inline: true
+                    },
+                    {
+                        name: lang === 'fr' ? 'Collectés' : 'Collected',
+                        value: `**${totalCaught}**`,
+                        inline: true
+                    },
                     { name: '\u200b', value: '\u200b', inline: true },
-                    { name: l === 'fr' ? 'Par rareté (uniques)' : 'By rarity (unique)', value: rarityValue, inline: true },
-                    { name: l === 'fr' ? 'Premier drapeau' : 'First caught flag', value: firstCaught ? `${formatFlagName(firstCaught, l)}\n<t:${Math.floor(parseInt(firstCaught.timestamp) / 1000)}:R>` : (l === 'fr' ? 'Aucun' : 'None'), inline: true },
-                    { name: l === 'fr' ? 'Dernier drapeau' : 'Last caught flag', value: lastCaught ? `${formatFlagName(lastCaught, l)}\n<t:${Math.floor(parseInt(lastCaught.timestamp) / 1000)}:R>` : (l === 'fr' ? 'Aucun' : 'None'), inline: true }
+                    {
+                        name: lang === 'fr' ? 'Par rareté' : 'By rarity',
+                        value: rarityValue,
+                        inline: true
+                    },{ name: '\u200b', value: '\u200b', inline: true },{ name: '\u200b', value: '\u200b', inline: true },
+                    {
+                        name: lang === 'fr' ? 'Premier' : 'First',
+                        value: firstCaught
+                            ? `**${formatFlagName(firstCaught, lang)}**\n<t:${Math.floor(parseInt(firstCaught.timestamp) / 1000)}:R>`
+                            : `**${lang === 'fr' ? 'Aucun' : 'None'}**`,
+                        inline: true
+                    },
+                    {
+                        name: lang === 'fr' ? 'Dernier' : 'Last',
+                        value: lastCaught
+                            ? `**${formatFlagName(lastCaught, lang)}**\n<t:${Math.floor(parseInt(lastCaught.timestamp) / 1000)}:R>`
+                            : `**${lang === 'fr' ? 'Aucun' : 'None'}**`,
+                        inline: true
+                    }
                 );
 
             const existingFooter = interaction.message.embeds?.[0]?.footer?.text;

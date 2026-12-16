@@ -1,6 +1,6 @@
 const { Client, Collection } = require('discord.js');
 const { REST } = require('@discordjs/rest');
-const { Routes } = require('discord-api-types/v10');
+const { Routes, GatewayIntentBits } = require('discord-api-types/v10');
 const fs = require('node:fs');
 const moment = require('moment');
 
@@ -37,7 +37,9 @@ console.clear(), adlog('info', 'node', 'Executing...');
 
 //LOGIN
 adlog('info', 'discord', 'Connecting...');
-const client = new Client({ intents: [keys.DISCORD_INTENTS], rest: { timeout: m(1) } });
+
+const intents = keys.DISCORD_INTENTS.map(intent => GatewayIntentBits[intent]);
+const client = new Client({ intents: [intents], rest: { timeout: m(1) } });
 client.login(keys.DISCORD_TOKEN).catch(err => console.error(err));
 
 //EVENTS HANDLING
